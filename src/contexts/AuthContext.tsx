@@ -22,19 +22,32 @@ const STORAGE_KEY = 'librax_session';
 const EMAIL_KEY = 'librax_email';
 const NAME_KEY = 'librax_name';
 
-function clearStoredSession() {
-    for (const store of [localStorage, sessionStorage]) {
-        store.removeItem(STORAGE_KEY);
-        store.removeItem(EMAIL_KEY);
-        store.removeItem(NAME_KEY);
+// Storage can throw (Brave shields / blocked site data / private mode); the UI flag is only a hint, so never let that break the page.
+function safely<T>(fn: () => T, fallback: T): T {
+    try {
+        return fn();
+    } catch {
+        return fallback;
     }
 }
 
+function clearStoredSession() {
+    safely(() => {
+        for (const store of [localStorage, sessionStorage]) {
+            store.removeItem(STORAGE_KEY);
+            store.removeItem(EMAIL_KEY);
+            store.removeItem(NAME_KEY);
+        }
+    }, undefined);
+}
+
 function persistSession(remember: boolean, email: string, name?: string) {
-    const store = remember ? localStorage : sessionStorage;
-    store.setItem(STORAGE_KEY, 'true');
-    store.setItem(EMAIL_KEY, email);
-    if (name) store.setItem(NAME_KEY, name);
+    safely(() => {
+        const store = remember ? localStorage : sessionStorage;
+        store.setItem(STORAGE_KEY, 'true');
+        store.setItem(EMAIL_KEY, email);
+        if (name) store.setItem(NAME_KEY, name);
+    }, undefined);
 }
 
 export function AuthProvider({children}: { children: ReactNode }) {
@@ -47,16 +60,16 @@ export function AuthProvider({children}: { children: ReactNode }) {
         // This localStorage/sessionStorage flag is a UI-side hint that tells
         // the client whether the user has an active session, so we can skip
         // the login screen without an extra server round-trip on every load.
-        const persisted =
+        const persisted = safely(() =>
             localStorage.getItem(STORAGE_KEY) === 'true' ||
-            sessionStorage.getItem(STORAGE_KEY) === 'true';
+            sessionStorage.getItem(STORAGE_KEY) === 'true', false);
         // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating auth flag from storage on mount, not a cascading-render loop
         setIsAuthenticated(persisted);
 
         if (persisted) {
-            const email = localStorage.getItem(EMAIL_KEY) ?? sessionStorage.getItem(EMAIL_KEY);
+            const email = safely(() => localStorage.getItem(EMAIL_KEY) ?? sessionStorage.getItem(EMAIL_KEY), null);
             if (email) {
-                const name = localStorage.getItem(NAME_KEY) ?? sessionStorage.getItem(NAME_KEY);
+                const name = safely(() => localStorage.getItem(NAME_KEY) ?? sessionStorage.getItem(NAME_KEY), null);
                 setUser({email, name: name ?? undefined});
             }
         }

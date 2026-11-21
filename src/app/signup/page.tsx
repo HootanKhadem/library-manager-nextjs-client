@@ -39,7 +39,7 @@ export default function SignupPage() {
         }
     }, [hydrated, isAuthenticated, router]);
 
-    if (!hydrated || isAuthenticated) return null;
+    if (isAuthenticated) return null;
 
     const FEATURES = [
         {strong: t.auth.featureBooksStrong, rest: t.auth.featureBooksRest},

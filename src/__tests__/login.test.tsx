@@ -49,10 +49,10 @@ describe("LoginPage", () => {
 
     // ── Rendering ────────────────────────────────────────────────────────────
 
-    it("returns null while not yet hydrated", () => {
+    it("still renders the page while not yet hydrated (no blank screen)", () => {
         setupAuth({hydrated: false});
         const {container} = render(<LoginPage/>);
-        expect(container.firstChild).toBeNull();
+        expect(container.firstChild).not.toBeNull();
     });
 
     it("returns null and redirects to /dashboard when already authenticated", () => {

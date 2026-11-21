@@ -20,7 +20,7 @@ export default function HomePage() {
         }
     }, [hydrated, isAuthenticated, router]);
 
-    if (!hydrated || isAuthenticated) return null;
+    if (isAuthenticated) return null;
 
     const GLOW_STATES = [
         {state: 'folded' as const, title: m.stateWishlistTitle, copy: m.stateWishlistCopy},
